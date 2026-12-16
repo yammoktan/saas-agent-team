@@ -5,7 +5,7 @@
 - **Name:** Crewline (working name, placeholder chosen for the demo; check trademark before launch)
 - **What it does:** A team of AI agents that takes a feature idea from spec to staging (plan, architecture, code, code review, QA, security review, deploy), with a human approving before every merge and every production release.
 - **Who it is for:** Small SaaS teams and solo founders who want to ship faster without giving up review and control.
-- **Stack:** Marketing site: static HTML + CSS + vanilla JS in `site/`, no build step, no dependencies. Tests: Python 3 standard library (`unittest`) in `tests/`.
+- **Stack:** Marketing site: static HTML + CSS in `site/` (no JavaScript, per ADR 0001), no build step, no dependencies. Tests: Python 3 standard library (`unittest`) in `tests/`.
 - **How to run locally:** `python3 -m http.server 8000 --directory site` then open http://localhost:8000
 - **How to run tests:** `python3 -m unittest discover -s tests -v`
 - **Pricing, customers, legal text:** none decided yet. Do not invent them.
