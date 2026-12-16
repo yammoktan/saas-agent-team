@@ -3,6 +3,7 @@
 ## The product
 <!-- Fill these in before the first run. Agents will ask if they are blank. -->
 - **Name:** Crewline (working name, placeholder chosen for the demo; check trademark before launch)
+- **Hosting:** GitHub Pages via .github/workflows/pages.yml (ADR 0005).
 - **What it does:** A team of AI agents that takes a feature idea from spec to staging (plan, architecture, code, code review, QA, security review, deploy), with a human approving before every merge and every production release.
 - **Who it is for:** Small SaaS teams and solo founders who want to ship faster without giving up review and control.
 - **Stack:** Marketing site: static HTML + CSS in `site/` (no JavaScript, per ADR 0001), no build step, no dependencies. Tests: Python 3 standard library (`unittest`) in `tests/`.
