@@ -16,7 +16,7 @@ Spec: `docs/specs/landing-page.md`. ADRs: 0001 to 0004.
 ## How to test
     python3 -m unittest discover -s tests -v
 
-Result on this branch: 18 tests, all pass.
+Result on this branch: 46 tests, all pass.
 
 ## Manual checks for QA (record in `docs/reviews/LP-1.md`)
 AC12, AC14, AC17, AC18, AC19, AC20, AC21, AC23. Not yet checked in a browser by the engineer; please look closely at the pipeline layout at 320px, 375px, about 990px (breakpoint at 62rem) and 1280px.
@@ -24,6 +24,14 @@ AC12, AC14, AC17, AC18, AC19, AC20, AC21, AC23. Not yet checked in a browser by 
 ## For the human
 - Hero headline, subheadline and the eyebrow line are drafts. Please approve the wording.
 - The early-access destination is still `#early-access`; "Contact details coming soon." is shown (ADR 0001). To change it, edit `data-early-access-url` and each `data-early-access` href, then update the AC11 test.
-- `CLAUDE.md` "How to run tests" still needs the command above (agents do not edit it).
+
+## Round 2 changes (review fixes)
+- Desktop pipeline: the "Human gate" label is now in normal flow below the step number, so it no longer overlaps the circle.
+- Hero content now uses the same container left edge as the header and sections.
+- FAQ list gets the same spacing under its heading as other sections; removed the redundant `.section-intro + .pipeline` selector.
+- Early access intro now reads just "Early access is opening soon."
+- Mobile timeline: no gap after gate step 5 and the gate circle lines up with the connector line. Merged duplicated CSS rules.
+- Agents grid: 4 + 3 layout at wide widths, 2 columns with a full-width last card on tablets, single column on mobile.
+- `test_reduced_motion_block` now checks each rule sits in the right media block and that `section[id]` has `scroll-margin-top: 1rem`.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
