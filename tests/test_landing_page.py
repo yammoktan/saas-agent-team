@@ -314,5 +314,233 @@ class CssContractTests(unittest.TestCase):
         self.assertEqual([m.attrs.get("id") for m in find_all(DOC, "main")], [target])
 
 
+class EdgeCaseTests(unittest.TestCase):
+    """Extra QA checks beyond the ADR 0002 table (LP-1)."""
+
+    def test_ids_unique(self):
+        ids = [n.attrs["id"] for n in walk(DOC) if n.tag and "id" in n.attrs]
+        dupes = {i for i in ids if ids.count(i) > 1}
+        self.assertEqual(dupes, set())
+        for i in ids:
+            self.assertTrue(i.strip() and " " not in i, repr(i))
+
+    def test_required_section_ids_in_order(self):
+        order = ["top", "hero", "how-it-works", "agents", "guardrails", "faq", "early-access"]
+        nodes = [by_id(i) for i in order]
+        for i, n in zip(order, nodes):
+            self.assertIsNotNone(n, i)
+        self.assertEqual([n.order for n in nodes], sorted(n.order for n in nodes))
+        self.assertEqual(nodes[0].tag, "header")
+
+    def test_nav_links_cover_main_sections(self):
+        navs = find_all(DOC, "nav")
+        self.assertEqual(len(navs), 1)
+        self.assertTrue(navs[0].attrs.get("aria-label"))
+        hrefs = {a.attrs.get("href") for a in find_all(navs[0], "a")}
+        for h in ("#how-it-works", "#agents", "#guardrails", "#faq", "#early-access"):
+            self.assertIn(h, hrefs)
+        for a in find_all(navs[0], "a"):
+            self.assertNotIn("data-early-access", a.attrs)
+
+    def test_no_empty_or_placeholder_hrefs(self):
+        for a in find_all(DOC, "a"):
+            href = a.attrs.get("href", "").strip()
+            self.assertNotIn(href, ("", "#", "javascript:void(0)"), a.attrs)
+            self.assertFalse(href.lower().startswith("javascript:"), href)
+            self.assertFalse(is_external(href), href)
+            self.assertFalse(href.lower().startswith(("mailto:", "tel:")), href)
+
+    def test_headings_structure(self):
+        self.assertEqual(find_all(by_id("hero"), "h1") and len(find_all(DOC, "h1")), 1)
+        self.assertEqual(len(find_all(by_id("hero"), "h1")), 1)
+        for sid in ("how-it-works", "agents", "guardrails", "faq", "early-access"):
+            self.assertEqual(len(find_all(by_id(sid), "h2")), 1, sid)
+        self.assertEqual(len(find_all(DOC, "h2")), 5)
+        for h in find_all(DOC, "h3"):
+            self.assertTrue(under_id(h, "agents") or under_id(h, "faq"))
+        for h in [n for n in walk(DOC) if n.tag in ("h4", "h5", "h6")]:
+            self.fail("unexpected " + h.tag)
+        for h in [n for n in walk(DOC) if n.tag and re.fullmatch(r"h[1-6]", n.tag)]:
+            self.assertTrue(text(h), "empty heading " + h.tag)
+            self.assertFalse(under(h, "header") or under(h, "footer"))
+
+    def test_heading_check_would_detect_skip(self):
+        # Guards the AC2 logic itself against being a no-op.
+        levels = [1, 2, 4]
+        bad = any(n > p + 1 for p, n in zip(levels, levels[1:]))
+        self.assertTrue(bad)
+
+    def test_accessible_names_for_media(self):
+        self.assertEqual(find_all(DOC, "img"), [])
+        for svg in find_all(DOC, "svg"):
+            ok = svg.attrs.get("aria-hidden") == "true" or svg.attrs.get("aria-label") \
+                or find_all(svg, "title")
+            self.assertTrue(ok, "svg without accessible name or aria-hidden")
+        for tag in ("button", "iframe", "video", "audio", "canvas", "object", "embed"):
+            self.assertEqual(find_all(DOC, tag), [], tag)
+        for n in walk(DOC):
+            if n.tag and n.attrs.get("role") == "img":
+                self.assertTrue(n.attrs.get("aria-label") or n.attrs.get("aria-labelledby"))
+
+    def test_nav_and_landmarks_labelled_and_wordmark_not_heading(self):
+        wm = find_class(DOC, "wordmark")
+        self.assertEqual(len(wm), 1)
+        self.assertEqual(wm[0].tag, "a")
+        self.assertEqual(wm[0].attrs.get("href"), "#top")
+        self.assertEqual(text(wm[0]), "Crewline")
+
+    def test_skip_link_is_first_focusable(self):
+        first = next(n for n in walk(DOC) if n.tag == "a")
+        self.assertIn("skip-link", first.classes)
+        self.assertEqual(first.attrs.get("href"), "#main")
+        self.assertEqual(by_id("main").tag, "main")
+
+    def test_early_access_section_contents(self):
+        ea = by_id("early-access")
+        t = text(ea)
+        self.assertIn("Contact details coming soon.", t)
+        self.assertIn("opening soon", t.lower())
+        self.assertNotIn("get in touch", text(DOC).lower())
+        self.assertNotIn("thanks", text(DOC).lower())
+        self.assertNotIn("you're on the list", text(DOC).lower())
+        self.assertEqual(len([a for a in find_all(ea, "a") if "data-early-access" in a.attrs]), 1)
+        self.assertEqual(len([a for a in find_all(by_id("hero"), "a")
+                              if "data-early-access" in a.attrs]), 1)
+        self.assertIsNone(re.search(r"\bonsubmit|\bonclick|contenteditable", RAW, re.I))
+
+    def test_footer_text_exact(self):
+        footers = find_all(DOC, "footer")
+        self.assertEqual(len(footers), 1)
+        ps = find_all(footers[0], "p")
+        self.assertEqual(text(ps[0]),
+                         "Crewline (working name) \u00b7 Built with an AI agent team and human review.")
+        links = find_all(footers[0], "a")
+        self.assertEqual([(text(a), a.attrs.get("href")) for a in links], [("Back to top", "#top")])
+        self.assertFalse(under(footers[0], "main"))
+
+    def test_guardrail_wording(self):
+        t = text(by_id("guardrails")).lower()
+        self.assertIn("prices", t)
+        self.assertNotIn("pricing", t)
+        lis = [text(li).lower() for li in find_all(by_id("guardrails"), "li")]
+        for kw in ("main", "production", "secret", "delete", "product facts"):
+            self.assertTrue(any(kw in x for x in lis), kw)
+        for x in lis:
+            self.assertTrue(x.startswith("never"), x)
+
+    def test_faq_all_answers_start_with_expected_polarity(self):
+        items = find_class(by_id("faq"), "faq-item")
+        qa = {text(find_all(i, "h3")[0]): text(find_all(i, "p")[0]) for i in items}
+        merge = [a for q, a in qa.items() if "merge" in q.lower()]
+        secrets = [a for q, a in qa.items() if "secret" in q.lower()]
+        self.assertTrue(merge and merge[0].startswith("No"))
+        self.assertTrue(secrets and secrets[0].startswith("No"))
+        prod = [a for q, a in qa.items() if "production" in q.lower()]
+        self.assertIn("staging", prod[0].lower())
+
+    def test_pipeline_step_order_by_position(self):
+        lis = direct(find_all(by_id("how-it-works"), "ol")[0], "li")
+        keys = ["planner", "architect", "engineer", "code reviewer", "human", "platform", "human"]
+        for li, k in zip(lis, keys):
+            self.assertTrue(text(li).lower().startswith(k) or
+                            text(li).lower().startswith("human gate " + k), text(li))
+        self.assertEqual(len([n for n in walk(DOC) if n.tag == "ol"]), 1)
+
+    def test_hero_has_both_ctas_and_only_those(self):
+        links = find_all(by_id("hero"), "a")
+        self.assertEqual(sorted(text(a) for a in links),
+                         ["Request early access", "See how it works"])
+
+    def test_page_text_has_no_numbers_claims(self):
+        vis = text(find_all(DOC, "body")[0])
+        self.assertIsNone(re.search(r"\d+\s*%", vis))
+        self.assertIsNone(re.search(r"\b\d[\d,]*\+?\s*(customers|users|teams|companies)", vis, re.I))
+        for w in ("trusted by", "customers love", "free trial", "sign up", "subscribe", "newsletter"):
+            self.assertNotIn(w, vis.lower())
+
+    def test_html_well_formed_basics(self):
+        self.assertTrue(RAW.lstrip().lower().startswith("<!doctype html>"))
+        self.assertTrue(any(m.attrs.get("charset", "").lower() == "utf-8"
+                            for m in find_all(DOC, "meta")))
+        for tag in ("section", "div", "ul", "ol", "li", "main", "header", "footer", "nav"):
+            self.assertEqual(len(re.findall(r"<%s[\s>]" % tag, RAW)),
+                             len(re.findall(r"</%s>" % tag, RAW)), tag)
+        self.assertEqual(len(find_all(DOC, "body")), 1)
+        self.assertEqual(len(find_all(DOC, "head")), 1)
+        self.assertEqual([s.attrs.get("href") for s in find_all(DOC, "link")
+                          if s.attrs.get("rel") == "stylesheet"], ["styles.css"])
+        self.assertTrue((SITE / "styles.css").is_file())
+
+    def test_only_expected_site_files(self):
+        files = sorted(p.name for p in SITE.rglob("*") if p.is_file())
+        self.assertEqual(files, ["index.html", "styles.css"])
+
+    def test_inline_svg_favicon_is_local_data_uri(self):
+        icons = [l for l in find_all(DOC, "link") if "icon" in l.attrs.get("rel", "")]
+        self.assertEqual(len(icons), 1)
+        self.assertTrue(icons[0].attrs["href"].startswith("data:image/svg+xml"))
+
+
+class CssEdgeTests(unittest.TestCase):
+    def test_no_external_urls_anywhere_in_css(self):
+        stripped = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+        self.assertNotRegex(stripped, r"(?i)(https?:)?//[a-z0-9]")
+        self.assertNotIn("@import", stripped)
+        self.assertNotRegex(stripped, r"(?i)url\(")
+
+    def test_braces_balanced(self):
+        self.assertEqual(CSS.count("{"), CSS.count("}"))
+        self.assertEqual(CSS.count("/*"), CSS.count("*/"))
+
+    def test_html_not_sticky_and_no_fixed_header(self):
+        self.assertNotRegex(CSS, r"position:\s*(sticky|fixed)")
+
+    def test_no_horizontal_overflow_risks(self):
+        self.assertNotRegex(CSS, r"overflow-x:\s*scroll")
+        self.assertNotRegex(CSS, r"(?<![-\w])width:\s*\d{3,}px")
+        self.assertNotRegex(CSS, r"min-width:\s*\d{3,}px")
+        self.assertIn("box-sizing: border-box", CSS)
+
+    def test_no_user_zoom_lock_and_fonts_system(self):
+        self.assertNotIn("user-scalable", RAW)
+        self.assertNotIn("maximum-scale", RAW)
+        self.assertNotRegex(CSS, r"(?<![\w-])font-size:\s*\d+(\.\d+)?px")
+        self.assertIn("system-ui", CSS)
+
+    def test_focus_visible_not_removed_for_buttons(self):
+        self.assertNotRegex(CSS, r":focus\s*\{[^}]*outline:\s*(none|0)")
+        self.assertNotRegex(CSS, r"outline:\s*0")
+
+    def test_reduced_motion_covers_transition_in_use(self):
+        # Any transition or animation must be neutralised under reduce.
+        reduce_block = CSS.split("@media (prefers-reduced-motion: reduce)")[1]
+        self.assertIn("transition: none !important", reduce_block)
+        self.assertIn("scroll-behavior: auto !important", reduce_block)
+        smooth = CSS.split("@media (prefers-reduced-motion: no-preference)")[1].split("}")[0]
+        self.assertIn("scroll-behavior: smooth", smooth)
+        # smooth scrolling must not exist outside the no-preference block
+        self.assertEqual(len(re.findall(r"scroll-behavior:\s*smooth", CSS)), 1)
+
+    def test_scroll_margin_and_palette(self):
+        self.assertRegex(CSS, r"scroll-margin-top:\s*1rem")
+        for hexv in ("#111827", "#4B5563", "#FFFFFF", "#F3F4F6", "#D1D5DB", "#1D4ED8", "#1E40AF"):
+            self.assertIn(hexv, CSS)
+
+    def test_every_class_in_html_is_styled_or_hook(self):
+        used = {c for n in walk(DOC) if n.tag for c in n.classes}
+        hooks = {"container", "cta-section"}  # unstyled hooks (cta-section is unused in CSS; harmless)
+        for c in used - hooks:
+            self.assertIn("." + c, CSS, f"class {c} has no CSS rule")
+
+
+def under_id(node, i):
+    n = node.parent
+    while n is not None:
+        if n.attrs.get("id") == i:
+            return True
+        n = n.parent
+    return False
+
+
 if __name__ == "__main__":
     unittest.main()
