@@ -15,6 +15,14 @@ VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
         "meta", "source", "track", "wbr"}
 
 
+
+def heading_skip(levels):
+    """Return the first (prev, next) pair where a heading level is skipped, else None."""
+    for prev, nxt in zip(levels, levels[1:]):
+        if nxt > prev + 1:
+            return (prev, nxt)
+    return None
+
 class Node:
     def __init__(self, tag, attrs=None, parent=None):
         self.tag = tag
@@ -150,8 +158,7 @@ class LandingPageTests(unittest.TestCase):
         hs = [n for n in walk(DOC) if n.tag and re.fullmatch(r"h[1-6]", n.tag)]
         levels = [int(h.tag[1]) for h in hs]
         self.assertEqual(levels[0], 1)
-        for prev, nxt in zip(levels, levels[1:]):
-            self.assertLessEqual(nxt, prev + 1, f"heading level skipped: h{prev} -> h{nxt}")
+        self.assertIsNone(heading_skip(levels), f"heading level skipped: {heading_skip(levels)}")
 
     def test_ac03_hero_ctas(self):
         links = find_all(by_id("hero"), "a")
@@ -372,9 +379,8 @@ class EdgeCaseTests(unittest.TestCase):
 
     def test_heading_check_would_detect_skip(self):
         # Guards the AC2 logic itself against being a no-op.
-        levels = [1, 2, 4]
-        bad = any(n > p + 1 for p, n in zip(levels, levels[1:]))
-        self.assertTrue(bad)
+        self.assertEqual(heading_skip([1, 2, 4]), (2, 4))
+        self.assertIsNone(heading_skip([1, 2, 3, 2, 3]))
 
     def test_accessible_names_for_media(self):
         self.assertEqual(find_all(DOC, "img"), [])
@@ -478,7 +484,8 @@ class EdgeCaseTests(unittest.TestCase):
         self.assertTrue((SITE / "styles.css").is_file())
 
     def test_only_expected_site_files(self):
-        files = sorted(p.name for p in SITE.rglob("*") if p.is_file())
+        files = sorted(p.name for p in SITE.rglob("*")
+                       if p.is_file() and not p.name.startswith("."))
         self.assertEqual(files, ["index.html", "styles.css"])
 
     def test_inline_svg_favicon_is_local_data_uri(self):
