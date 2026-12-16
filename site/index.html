@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-early-access-url="#early-access">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crewline: ship features with an AI agent team, humans approve</title>
+  <meta name="description" content="Crewline is a team of AI agents that takes a feature from spec to staging. A human approves every merge and every production release.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231D4ED8'/%3E%3Ctext x='16' y='22.5' font-family='system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif' font-size='19' font-weight='700' text-anchor='middle' fill='%23FFFFFF'%3EC%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header id="top" class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="#top">Crewline</a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="#how-it-works">How it works</a></li>
+          <li><a href="#agents">Agents</a></li>
+          <li><a href="#guardrails">Guardrails</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#early-access">Early access</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="hero" class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">An AI agent team with humans in charge</p>
+        <h1>Ship features with an AI agent team. You approve every merge and every release.</h1>
+        <p class="lead">Crewline takes a feature from spec to staging with specialised agents for planning, design, code, review, testing and deployment. Nothing reaches your main branch or production until a person says yes.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" data-early-access href="#early-access">Request early access</a>
+          <a class="btn btn-secondary" href="#how-it-works">See how it works</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works" class="section">
+      <div class="container">
+        <h2>How it works</h2>
+        <p class="section-intro">Seven steps from idea to staging. Agents do the work; people hold the two gates that matter.</p>
+        <ol class="pipeline">
+          <li class="step">
+            <span class="step-who">Planner</span>
+            <span class="step-what">writes the spec and tickets.</span>
+          </li>
+          <li class="step">
+            <span class="step-who">Architect</span>
+            <span class="step-what">records decisions and contracts.</span>
+          </li>
+          <li class="step">
+            <span class="step-who">Engineer</span>
+            <span class="step-what">builds one ticket on its own branch, with tests.</span>
+          </li>
+          <li class="step">
+            <span class="step-who">Code reviewer, QA and Security</span>
+            <span class="step-what">review the change.</span>
+          </li>
+          <li class="step step-gate">
+            <span class="gate-label">Human gate</span>
+            <span class="step-who">Human approves the merge.</span>
+            <span class="step-what">Nothing lands on main without a person.</span>
+          </li>
+          <li class="step">
+            <span class="step-who">Platform</span>
+            <span class="step-what">deploys the merged code to staging and runs smoke tests.</span>
+          </li>
+          <li class="step step-gate">
+            <span class="gate-label">Human gate</span>
+            <span class="step-who">Human approves production.</span>
+            <span class="step-what">Only a person releases to production.</span>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="agents" class="section section-alt">
+      <div class="container">
+        <h2>Meet the agents</h2>
+        <p class="section-intro">Seven roles, each with a narrow job.</p>
+        <ul class="card-grid">
+          <li class="card">
+            <h3>Planner</h3>
+            <p>Turns a rough idea into a written spec with acceptance criteria and small tickets.</p>
+          </li>
+          <li class="card">
+            <h3>Architect</h3>
+            <p>Decides data model, API contracts and technology choices, and records them as decision records.</p>
+          </li>
+          <li class="card">
+            <h3>Engineer</h3>
+            <p>Implements one ticket at a time, with tests, on its own branch, ending with a pull request.</p>
+          </li>
+          <li class="card">
+            <h3>Code reviewer</h3>
+            <p>Reviews the diff for correctness, readability and fit with the spec. Does not change code.</p>
+          </li>
+          <li class="card">
+            <h3>QA</h3>
+            <p>Writes and runs end-to-end tests against the acceptance criteria and blocks the PR if any fail.</p>
+          </li>
+          <li class="card">
+            <h3>Security</h3>
+            <p>Read-only review for secrets, vulnerable dependencies, auth flaws and tenant isolation.</p>
+          </li>
+          <li class="card">
+            <h3>Platform</h3>
+            <p>Handles infrastructure, CI/CD and staging deploys. Prepares production changes but never applies them.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="guardrails" class="section">
+      <div class="container">
+        <h2>Guardrails</h2>
+        <p class="section-intro">Lines the agents never cross.</p>
+        <ul class="guardrail-list">
+          <li><strong>Never</strong> commit directly to main.</li>
+          <li><strong>Never</strong> deploy to production. A human does that.</li>
+          <li><strong>Never</strong> read or touch secrets.</li>
+          <li><strong>Never</strong> weaken or delete a failing test to make it pass.</li>
+          <li><strong>Never</strong> invent product facts such as prices, customers or legal text.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="faq" class="section section-alt">
+      <div class="container">
+        <h2>FAQ</h2>
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>Does Crewline deploy to production on its own?</h3>
+            <p>No. It deploys to staging only. A human approves every production release.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Can it merge code without me?</h3>
+            <p>No. A human approves every merge.</p>
+          </div>
+          <div class="faq-item">
+            <h3>Will the agents touch my secrets or credentials?</h3>
+            <p>No. Agents never read .env files or credentials.</p>
+          </div>
+          <div class="faq-item">
+            <h3>What happens if a test fails?</h3>
+            <p>The agents fix the code or report the problem. They never weaken or delete the test.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="early-access" class="section cta-section">
+      <div class="container cta-inner">
+        <h2>Early access</h2>
+        <p class="section-intro">Early access is opening soon.</p>
+        <p><a class="btn btn-primary" data-early-access href="#early-access">Request early access</a></p>
+        <p class="note">Contact details coming soon.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Crewline (working name) · Built with an AI agent team and human review.</p>
+      <p><a href="#top">Back to top</a></p>
+    </div>
+  </footer>
+</body>
+</html>
