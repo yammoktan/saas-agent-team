@@ -296,11 +296,17 @@ class CssContractTests(unittest.TestCase):
     """Checks for ADR 0003 and 0004 rules that are cheap to verify in text."""
 
     def test_reduced_motion_block(self):
-        self.assertIn("@media (prefers-reduced-motion: no-preference)", CSS)
-        self.assertRegex(CSS, r"scroll-behavior:\s*smooth")
-        self.assertIn("@media (prefers-reduced-motion: reduce)", CSS)
-        self.assertIn("animation: none !important", CSS)
-        self.assertIn("transition: none !important", CSS)
+        no_pref = re.search(
+            r"@media \(prefers-reduced-motion: no-preference\)\s*\{(.*?)\n\}", CSS, re.S)
+        self.assertIsNotNone(no_pref)
+        self.assertRegex(no_pref.group(1), r"scroll-behavior:\s*smooth")
+        reduce_ = re.search(
+            r"@media \(prefers-reduced-motion: reduce\)\s*\{(.*?)\n\}", CSS, re.S)
+        self.assertIsNotNone(reduce_)
+        self.assertIn("animation: none !important", reduce_.group(1))
+        self.assertIn("transition: none !important", reduce_.group(1))
+        self.assertIn("scroll-behavior: auto !important", reduce_.group(1))
+        self.assertRegex(CSS, r"section\[id\]\s*\{[^}]*scroll-margin-top:\s*1rem")
 
     def test_focus_style_and_no_dark_mode(self):
         self.assertIn("a:focus-visible { outline: 3px solid #1D4ED8; outline-offset: 2px; }", CSS)
